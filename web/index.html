@@ -1773,14 +1773,14 @@ function complexes(z){mc.font='600 13px House-Lato';
  const brs=U.filter(g=>g.br);let C=U.filter(g=>!g.br);const first=new Set(),stuck=new Set();
  for(;;){const put=[...brs];let bad=null;
   C.sort((a,b)=>first.has(b.id)-first.has(a.id)||a.one-b.one||b.n-a.n||(a.id<b.id?-1:1));
-  for(const g of C){const s=Math.max(0,g.w/2-(g.one?18:9)),ok=d=>{const c=cap(g,d);return!put.some(q=>hit(c,cap(q),3)||hit(c,dot(q,5),1)||hit(cap(q),dot(g,5),1))};let d;
+  for(const g of C){const ok=d=>{const c=cap(g,d);return!put.some(q=>hit(c,cap(q),3)||hit(c,dot(q,5),1)||hit(cap(q),dot(g,5),1))};let d;
    /* группа стоит в центре, а если там занято — на месте одного из своих ЖК */
-   for(const p of g.one?[g]:[{x:g.cx,y:g.cy},...g.m.map(p=>({x:p.x,y:p.y})).sort((a,b)=>Math.hypot(a.x-g.cx,a.y-g.cy)-Math.hypot(b.x-g.cx,b.y-g.cy))]){g.x=p.x;g.y=p.y;d=[0,s/2,-s/2,s,-s].find(ok);if(d!==undefined)break}
+   for(const p of g.one?[g]:[{x:g.cx,y:g.cy},...g.m.map(p=>({x:p.x,y:p.y})).sort((a,b)=>Math.hypot(a.x-g.cx,a.y-g.cy)-Math.hypot(b.x-g.cx,b.y-g.cy))]){g.x=p.x;g.y=p.y;d=[0].find(ok);if(d!==undefined)break}
    if(d===undefined&&!stuck.has(g.id)){bad=g;break}g.sx=d||0;g.nm=g.one;put.push(g)}
   if(!bad)break;
   if(!first.has(bad.id)){first.add(bad.id);continue}
   const o=C.filter(q=>q!==bad).sort((a,b)=>near(a,bad)-near(b,bad)||a.m.length-b.m.length)[0];
-  if(!o||near(o,bad)>110){stuck.add(bad.id);continue}
+  if(!o||near(o,bad)>160){stuck.add(bad.id);continue}
   const g={m:[...bad.m,...o.m]};calc(g);g.cx=g.x;g.cy=g.y;C=C.filter(q=>q!==bad&&q!==o);C.push(g)}
  return[...brs,...C]}
 function clusters(z){const key=ver+'|'+z;if(cache.key===key)return cache.v;if(F.k==='z')return complexes(z);
