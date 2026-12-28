@@ -1675,26 +1675,22 @@ const ZB=['Панорама','Созвездие','Ала-Арча Парк','П
 {const a=DATA.Z[9],b=DATA.Z[14];b[0]=a[0]+.00006;b[1]=a[1]+.00011;b[2]=a[2]+'/1';b[3]=a[3]}
 const ZHK=DATA.Z.map((a,i)=>{const r=rng(i*977+3),b=i%5===1,q=b?1:r(),n=[4,24,34].includes(i)?0:[8,17].includes(i)?1:q<.1?0:q<.2?1:6+(r()*40|0),dn=r()<.55;
  const h={id:'z'+i,k:'z',ll:[a[0],a[1]],ad:a[2],ds:a[3],pic:i===14?4:i===9?6:[6,6,4,6][i%4],br:b?DEV[(i/5|0)%2]:null,nm:'ЖК '+(b?ZB[(i/5|0)%8]:ZN[i%ZN.length]),st:dn?'Сдан':'Сдача во 2 кв. 2027',dn,kl:['Комфорт','Бизнес','Премиум'][r()*3|0]};
- const pm={'Комфорт':1250,'Бизнес':1550,'Премиум':1950}[h.kl]*DK[a[3]];h.L=mkList(h,1000+i,n,{pm,fl:[10,12,14,16][r()*4|0],dev:h.br||['Застройщик ЖК'],zh:1});h.L.forEach((l,j)=>l.np=i%5===3||i%10===0&&j%2===1);const P=h.L.filter(l=>!l.np);h.sq=P.length&&Math.floor(Math.min(...P.map(l=>l.pm))*RATE/500)*500;return h});
+ const pm={'Комфорт':1250,'Бизнес':1550,'Премиум':1950}[h.kl]*DK[a[3]];h.L=mkList(h,1000+i,n,{pm,fl:[10,12,14,16][r()*4|0],dev:h.br||['Застройщик ЖК'],zh:1});h.sq=n&&Math.floor(Math.min(...h.L.map(l=>l.pm))*RATE/500)*500;return h});
 /* ---- цена на пине ЖК: общее для мобилки и веба ---- */
 let NEW=new URLSearchParams(location.search).get('v')!=='0';/* false — как в макете: число и название */
 const ASK='Цена'+NB+'по'+NB+'запросу',sent=new Set();
-/* есть объявления и цена → число и цена; цены нет ни у одного → «Цена по запросу»; объявлений нет → название */
-function zlab(h,L){const n=L.length;if(!NEW||!n)return{b:n||'',t:h.nm};return{b:n>1?n:'',t:zfrom(L)}}
-function zfrom(L){const P=L.filter(l=>!l.np);return P.length?(L.length>1?'от'+NB:'')+usd(Math.min(...P.map(l=>l.us))):ASK}
-const prc=l=>l.np?ASK:som(l.som)+(l.drop?I.trend:'');
+/* есть объявления → число и цена (цена в объявлении обязательна); объявлений нет → «Цена по запросу» */
+function zlab(h,L){const n=L.length;if(!NEW)return{b:n||'',t:h.nm};return n?{b:n>1?n:'',t:zfrom(L)}:{b:'',t:ASK}}
+const zfrom=L=>(L.length>1?'от'+NB:'')+usd(Math.min(...L.map(l=>l.us)));
 const askBtn=id=>`<button class="btn g" data-ask="${id}" data-a="${sent.has(String(id))?'chat':'ask'}" data-v="${id}">${sent.has(String(id))?I.msg+'Открыть чат':'Запросить цену'}</button>`;
-/* запрос цены: готовое сообщение; id ЖК («z3») или объявления (число) */
-const askOf=id=>{const l=LST.get(+id),h=l?home(l):HM.get(id);return{l,h,rooms:l?[]:[...new Set(h.L.filter(x=>x.np).map(x=>x.rooms))].sort()}};
-function askText(id,rs=[]){const{l,h}=askOf(id);if(l)return`Здравствуйте! Сколько стоит ${l.rooms}-комнатная квартира, ${l.m2}${NB}м², этаж ${l.floor} из ${l.fl}, ${h.nm}?`;
- const r=[...rs].sort(),t=r.length?r.slice(0,-1).map(x=>x+'-').join(', ')+(r.length>1?' и ':'')+r[r.length-1]+'-комнатные ':'';return`Здравствуйте! Сколько стоят ${t}квартиры в ${h.nm}?`}
-const askBody=id=>{const{l,h,rooms}=askOf(id);return`${rooms.length>1?`<p class="al">Сколько комнат</p><div class="cw">${rooms.map(r=>`<button class="chip" data-a="askr" data-v="${r}" aria-pressed="false">${r}</button>`).join('')}</div>`:''}<label class="al" for="askt">Сообщение ${h.br?'застройщику':'продавцу'}</label><textarea id="askt" rows="3">${askText(id)}</textarea><button class="btn g" data-a="asksend" data-v="${id}">Отправить в${NB}чат</button><div class="a2"><button class="btn gs" data-a="wa">${I.wa}WhatsApp</button><button class="btn s" data-a="call">${I.call}Позвонить</button></div>`};
-const askSub=id=>{const{l,h}=askOf(id);return l?`${h.nm} · ${l.rooms}${NB}комн. · ${l.m2}${NB}м²`:h.nm};
-function askRoom(b,id){b.classList.toggle('on');b.setAttribute('aria-pressed',b.classList.contains('on'));$('#askt').value=askText(id,$$('[data-a=askr].on').map(x=>+x.dataset.v))}
+/* запрос цены: готовое сообщение по ЖК, где нет объявлений */
+const askText=id=>`Здравствуйте! Сколько стоят квартиры в ${HM.get(id).nm}?`;
+const askBody=id=>`<label class="al" for="askt">Сообщение застройщику</label><textarea id="askt" rows="3">${askText(id)}</textarea><button class="btn g" data-a="asksend" data-v="${id}">Отправить в${NB}чат</button><div class="a2"><button class="btn gs" data-a="wa">${I.wa}WhatsApp</button><button class="btn s" data-a="call">${I.call}Позвонить</button></div>`;
+const askSub=id=>HM.get(id).nm;
 function askDone(id){sent.add(String(id));$$(`[data-ask="${id}"]`).forEach(e=>e.outerHTML=askBtn(id))}
 /* панель показа: не часть продукта */
-const EX=(()=>{const c=[42.85708,74.60038],Z=ZHK.filter(h=>!h.br).sort((a,b)=>Math.hypot(a.ll[0]-c[0],a.ll[1]-c[1])-Math.hypot(b.ll[0]-c[0],b.ll[1]-c[1])),np=h=>h.L.filter(l=>l.np).length;
- return[['Есть цена','Число и минимальная цена',h=>h.L.length>1&&!np(h)],['Цена есть не у всех','Минимум из указанных цен',h=>np(h)&&np(h)<h.L.length],['Есть объявления, цены нет','Число и «Цена по запросу»',h=>h.L.length>1&&np(h)===h.L.length],['Одно объявление без цены','Без числа',h=>h.L.length===1&&np(h)],['Нет объявлений','Только название',h=>!h.L.length]].map(([t,d,f])=>({t,d,h:Z.find(f)})).filter(e=>e.h)})();
+const EX=(()=>{const c=[42.85708,74.60038],Z=ZHK.filter(h=>!h.br).sort((a,b)=>Math.hypot(a.ll[0]-c[0],a.ll[1]-c[1])-Math.hypot(b.ll[0]-c[0],b.ll[1]-c[1]));
+ return[['Есть объявления','Число и минимальная цена',h=>h.L.length>1],['Одно объявление','Его цена, без числа',h=>h.L.length===1],['Нет объявлений','Цену можно запросить',h=>!h.L.length]].map(([t,d,f])=>({t,d,h:Z.find(f)})).filter(e=>e.h)})();
 function demo(){$('#dm').innerHTML=`<div class="dt"><button data-a="mode" data-v="0" aria-pressed="${!NEW}">Как в${NB}макете</button><button data-a="mode" data-v="1" aria-pressed="${NEW}">С${NB}ценой</button></div>${EX.map((e,i)=>{const z=zlab(e.h,e.h.L);return`<button class="de" data-a="ex" data-v="${i}"><span class="pin zk"><span class="cap">${z.b?`<b>${z.b}</b>`:''}<span class="nm">${z.t}</span></span></span><span><b>${e.t}</b><small>${NEW?e.d:e.h.L.length?'Число и название':'Только название'}</small></span></button>`}).join('')}`}
 
 const HM=new Map([...HOMES,...ZHK].map(h=>[h.id,h])),home=l=>HM.get(l.h);
@@ -1712,14 +1708,14 @@ const mine=l=>signed&&l.id===OWN;
 const num=s=>+String(s).replace(/\D/g,'')||0;
 function inPoly(ll,p){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[a,b]=p[i],[d,e]=p[j];if((b>ll[1])!==(e>ll[1])&&ll[0]<(d-a)*(ll[1]-b)/(e-b)+a)c=!c}return c}
 function lots(h,f){const p0=num(f.p0),p1=num(f.p1),a0=num(f.a0),a1=num(f.a1);
- return h.L.filter(l=>{const v=(f.per==='m2'?l.pm:l.us)*(f.cur==='$'?1:RATE);return(!l.np||!p0&&!p1)&&(!f.rooms.length||f.rooms.includes(Math.min(l.rooms,5)))&&(!p0||v>=p0)&&(!p1||v<=p1)&&(!a0||l.m2>=a0)&&(!a1||l.m2<=a1)})}
+ return h.L.filter(l=>{const v=(f.per==='m2'?l.pm:l.us)*(f.cur==='$'?1:RATE);return(!f.rooms.length||f.rooms.includes(Math.min(l.rooms,5)))&&(!p0||v>=p0)&&(!p1||v<=p1)&&(!a0||l.m2>=a0)&&(!a1||l.m2<=a1)})}
 /* ЖК без объявлений остаётся на карте, пока не заданы комнаты, цена или площадь */
 const byLot=f=>f.rooms.length||num(f.p0)||num(f.p1)||num(f.a0)||num(f.a1);
 function find(f,ar=area){const q=f.q.trim().toLowerCase(),out=[];
  for(const h of f.k==='v'?HOMES:ZHK){if(f.ds&&h.ds!==f.ds||f.st&&(f.st==='Сдан')!==h.dn||f.kl&&h.kl!==f.kl||q&&!((h.nm||'')+' '+h.ad+' '+h.ds).toLowerCase().includes(q)||ar&&!inPoly(h.ll,ar))continue;const L=lots(h,f);if(L.length||h.k==='z'&&!h.L.length&&!byLot(f))out.push({h,L})}
  return out}
 let R=[],ver=0;const count=r=>r.reduce((s,o)=>s+o.L.length,0);
-function order(L){const s=[...L],by=[(a,b)=>(a.pr||9)-(b.pr||9)||b.or-a.or||a.ago-b.ago,(a,b)=>a.ago-b.ago,(a,b)=>a.us-b.us,(a,b)=>b.us-a.us,(a,b)=>a.pm-b.pm,(a,b)=>b.pm-a.pm,(a,b)=>b.v-a.v,(a,b)=>b.lk-a.lk];return s.sort((a,b)=>(sortBy>1&&sortBy<6?!!a.np-!!b.np:0)||by[sortBy](a,b))}
+function order(L){const s=[...L],by=[(a,b)=>(a.pr||9)-(b.pr||9)||b.or-a.or||a.ago-b.ago,(a,b)=>a.ago-b.ago,(a,b)=>a.us-b.us,(a,b)=>b.us-a.us,(a,b)=>a.pm-b.pm,(a,b)=>b.pm-a.pm,(a,b)=>b.v-a.v,(a,b)=>b.lk-a.lk];return s.sort(by[sortBy])}
 
 /* ---------- карта ---------- */
 const map=L.map('map',{zoomControl:false,attributionControl:true,minZoom:11,maxZoom:18,zoomSnap:.5,zoomDelta:1,wheelPxPerZoomLevel:110,maxBounds:L.latLngBounds([...HOMES,...ZHK].map(h=>h.ll)).pad(.22),maxBoundsViscosity:.9,inertiaMaxSpeed:1400,inertiaDeceleration:3600,bounceAtZoomLimits:false,tap:false}).setView(START,SZ);
@@ -1799,7 +1795,7 @@ function pinHtml(g){const v=lvl(map.getZoom());
  const p=g.m[0],h=p.h,n=p.L.length,vw=viewed.has(h.id)&&selId!==h.id,se=selId===h.id;
  const hs=p.L.some(l=>fav.has(l.id))?I.heartR:'',mn=p.L.some(mine)?I.mine:'';
  if(h.br)return[`pin br${vw?' vw':''}${se?' se':''}`,`<span class="cap"><img src="${IMG['logo'+h.br[1]]}" alt=""></span>`,`${h.nm}, ${h.br[0]}, ${ads(n)}`];
- if(h.k==='z')return[`pin zk${vw?' vw':''}${se?' se':''}`,`<span class="cap"${g.sx?` style="margin-left:${Math.round(g.sx)}px"`:''}>${(z=>`${z.b?`<b>${z.b}</b>`:''}<span class="nm">${z.t}</span>`)(zlab(h,p.L))}${hs}</span>`,`${h.nm}, ${n?ads(n)+', '+zfrom(p.L):'нет объявлений'}${vw?', просмотрено':''}`];
+ if(h.k==='z')return[`pin zk${vw?' vw':''}${se?' se':''}`,`<span class="cap"${g.sx?` style="margin-left:${Math.round(g.sx)}px"`:''}>${(z=>`${z.b?`<b>${z.b}</b>`:''}<span class="nm">${z.t}</span>`)(zlab(h,p.L))}${hs}</span>`,`${h.nm}, ${n?ads(n)+', '+zfrom(p.L):'нет объявлений, '+ASK}${vw?', просмотрено':''}`];
  const cl=`pin${p.or?' or':''}${p.pr&&!vw&&!se?' pr':''}${vw?' vw':''}${se?' se':''}`,min=Math.min(...p.L.map(l=>l.us));
  return[cl,`<span class="cap">${n>1?`<b>${n}</b>`:''}<span>${n>1?'от'+NB:''}${usd(min)}</span>${hs}${mn}</span>`,`${h.nm||h.ad}, ${ads(n)}${vw?', просмотрено':''}`]}
 const PB=['','<span class="bd p p1">'+I.starb+'</span>','<span class="bd p p2">'+I.crown+'</span>','<span class="bd p p3">'+I.rocket+'</span>'];
@@ -1811,18 +1807,18 @@ let page=null,near=null,pop='',hot=null,tm,hv,shown=6,askId=null;
 const say=t=>{const e=$('.sn');e.textContent=t;e.hidden=false;clearTimeout(tm);tm=setTimeout(()=>e.hidden=true,4000)};
 const no=w=>say(w+' в'+NB+'прототипе не'+NB+'открывается');
 F.k='z';
-const lotsOf=h=>(R.find(o=>o.h===h)||{L:lots(h,F)}).L,allNp=L=>L.length&&L.every(l=>l.np);
-const sqm=L=>{const P=L.filter(l=>!l.np);return P.length?`от${NB}${som(Math.floor(Math.min(...P.map(l=>l.pm))*RATE/500)*500)} за${NB}м²`:L.length?ASK:''};
+const lotsOf=h=>(R.find(o=>o.h===h)||{L:lots(h,F)}).L,none=h=>!h.L.length;
+const sqm=L=>`от${NB}${som(Math.floor(Math.min(...L.map(l=>l.pm))*RATE/500)*500)} за${NB}м²`;
 const stb=h=>`<span class="bdg"><span class="bd w${h.dn?'':' bl2'}"><i${h.dn?'':' style="background:var(--b)"'}></i>${h.st}</span></span>`;
-const info=(h,L)=>`<span class="nm2">${h.nm}</span>${L.length?`<span class="bl">${sqm(L)}</span>`:''}<span class="mt">${h.ad} · ${L.length?ads(L.length):'нет объявлений'}</span>`;
-const zc=({h,L})=>`<article class="zc" data-z="${h.id}"><button class="open" data-a="zhk" data-v="${h.id}"><span class="ph"><img src="${IMG['p'+h.pic]}" alt="">${stb(h)}</span>${info(h,L)}</button><div class="a2">${allNp(L)?askBtn(h.id)+`<button class="btn gs" data-a="call">${I.call}Позвонить</button>`:`<button class="btn g" data-a="call">${I.call}Позвонить</button><button class="btn gs" data-a="wa">${I.wa}Написать</button>`}</div></article>`;
+const info=(h,L)=>`<span class="nm2">${h.nm}</span>${L.length||none(h)?`<span class="bl">${L.length?sqm(L):ASK}</span>`:''}<span class="mt">${h.ad} · ${L.length?ads(L.length):'нет объявлений'}</span>`;
+const zc=({h,L})=>`<article class="zc" data-z="${h.id}"><button class="open" data-a="zhk" data-v="${h.id}"><span class="ph"><img src="${IMG['p'+h.pic]}" alt="">${stb(h)}</span>${info(h,L)}</button><div class="a2">${none(h)?askBtn(h.id)+`<button class="btn gs" data-a="call">${I.call}Позвонить</button>`:`<button class="btn g" data-a="call">${I.call}Позвонить</button><button class="btn gs" data-a="wa">${I.wa}Написать</button>`}</div></article>`;
 function list(){const O=near?near.map(id=>({h:HM.get(id),L:lotsOf(HM.get(id))})):[...R].sort((a,b)=>!!b.h.br-!!a.h.br||b.L.length-a.L.length),t=pl(O.length,'жилой комплекс','жилых комплекса','жилых комплексов');
  $('.ls').innerHTML=O.length?`${near?`<button class="bk" data-a="back">${I.back}Назад</button>`:''}<h2>${t}${near?' рядом':''}</h2><div class="zg">${O.map(zc).join('')}</div>`:`<div class="emp"><b>Не${NB}нашли подходящих ЖК</b>Измените или сбросьте фильтры<button class="btn s" data-a="reset">Сбросить фильтры</button></div>`}
 /* фильтры */
 const PR=()=>F.p0||F.p1?(F.p0?'от'+NB+usd(num(F.p0))+' ':'')+(F.p1?'до'+NB+usd(num(F.p1)):''):'';
 function bar(){const one=(k,t,o)=>`<span class="fw"><button class="fbt${F[k]?' on':''}" data-a="pop" data-v="${k}" aria-expanded="${pop===k}">${F[k]||t}${I.down}</button>${pop===k?`<div class="pp">${[['','Любой'],...o.map(x=>[x,x])].map(([v,n])=>`<button data-a="set" data-g="${k}" data-v="${v}" aria-pressed="${F[k]===v}">${n}</button>`).join('')}</div>`:''}</span>`;
  $('.fbs').innerHTML=one('st','Статус объекта',['Сдан','Строится'])+one('kl','Класс жилья',['Комфорт','Бизнес','Премиум'])
- +`<span class="fw"><button class="fbt${PR()?' on':''}" data-a="pop" data-v="price" aria-expanded="${pop==='price'}">${PR()||'Цена'}${I.down}</button>${pop==='price'?`<div class="pp"><div class="two"><input data-k="p0" inputmode="numeric" placeholder="От, $" aria-label="Цена от, $" value="${F.p0&&nf(num(F.p0))}"><input data-k="p1" inputmode="numeric" placeholder="До, $" aria-label="Цена до, $" value="${F.p1&&nf(num(F.p1))}"></div><p>${glue('Объявления без цены не показываем, если задана цена')}</p></div>`:''}</span>`
+ +`<span class="fw"><button class="fbt${PR()?' on':''}" data-a="pop" data-v="price" aria-expanded="${pop==='price'}">${PR()||'Цена'}${I.down}</button>${pop==='price'?`<div class="pp"><div class="two"><input data-k="p0" inputmode="numeric" placeholder="От, $" aria-label="Цена от, $" value="${F.p0&&nf(num(F.p0))}"><input data-k="p1" inputmode="numeric" placeholder="До, $" aria-label="Цена до, $" value="${F.p1&&nf(num(F.p1))}"></div><p>${glue('ЖК без объявлений не показываем, если задана цена')}</p></div>`:''}</span>`
  +`<span class="fw"><button class="fbt${F.rooms.length?' on':''}" data-a="pop" data-v="rooms" aria-expanded="${pop==='rooms'}">${F.rooms.length?[...F.rooms].sort().join(', ')+NB+'комн.':'Комнаты'}${I.down}</button>${pop==='rooms'?`<div class="pp"><div class="cw">${[1,2,3,4].map(n=>`<button class="chip${F.rooms.includes(n)?' on':''}" data-a="room" data-v="${n}" aria-pressed="${F.rooms.includes(n)}">${n}</button>`).join('')}</div></div>`:''}</span>`}
 function refresh(){R=find(F);ver++;list();draw()}
 /* пины */
@@ -1840,12 +1836,12 @@ function hover(g){const{h,L:q}=g.m[0];clearTimeout(hv);const c=$(`[data-z="${h.i
  hv=setTimeout(()=>{const e=$('.hv'),p=map.latLngToContainerPoint(h.ll),s=map.getSize();e.innerHTML=`<span class="ph"><img src="${IMG['p'+h.pic]}" alt="">${stb(h)}</span>${info(h,q)}`;e.hidden=false;const H=e.offsetHeight,up=p.y-54-H>8;e.style.left=Math.max(8,Math.min(s.x-248,p.x-120))+'px';e.style.top=(up?p.y-52-H:p.y+16)+'px'},300)}
 function unhover(){clearTimeout(hv);$('.hv').hidden=true;$$('.zc.hot').forEach(e=>e.classList.remove('hot'))}
 /* страница ЖК */
-const wc=l=>`<article class="wc"><span class="ph">${pimg(l.ph[0],'alt=""')}</span><span class="prc">${prc(l)}</span><span>${l.rooms}${NB}комн. · ${l.m2}${NB}м² · ${l.floor}/${l.fl}${NB}этаж</span><span class="mt">${ago(l.ago)}</span>${l.np?askBtn(l.id):`<button class="btn gs" data-a="call">${I.call}Позвонить</button>`}</article>`;
-function drawPage(){const h=HM.get(page),q=order(lotsOf(h)),P=q.filter(l=>!l.np),mn=P.length&&Math.min(...P.map(l=>l.som));
- $('.pg').innerHTML=`<div class="cov"><img src="${IMG['p'+h.pic]}" alt=""><div class="in"><button class="bk" data-a="back">${I.back}К${NB}карте</button><span class="bd">${h.st}</span><h1>${h.nm}</h1>${q.length?`<p>${mn?`квартиры от${NB}${som(mn)}`:ASK}</p>`:''}</div></div>
+const wc=l=>`<article class="wc"><span class="ph">${pimg(l.ph[0],'alt=""')}</span><span class="prc">${som(l.som)}${l.drop?I.trend:''}</span><span>${l.rooms}${NB}комн. · ${l.m2}${NB}м² · ${l.floor}/${l.fl}${NB}этаж</span><span class="mt">${ago(l.ago)}</span><button class="btn gs" data-a="call">${I.call}Позвонить</button></article>`;
+function drawPage(){const h=HM.get(page),q=order(lotsOf(h)),mn=q.length&&Math.min(...q.map(l=>l.som));
+ $('.pg').innerHTML=`<div class="cov"><img src="${IMG['p'+h.pic]}" alt=""><div class="in"><button class="bk" data-a="back">${I.back}К${NB}карте</button><span class="bd">${h.st}</span><h1>${h.nm}</h1>${mn||none(h)?`<p>${mn?`квартиры от${NB}${som(mn)}`:ASK}</p>`:''}</div></div>
 <div class="in pc"><div><div class="bx"><h2>О${NB}${h.nm}</h2><div class="kv">${[['Адрес','Бишкек, '+h.ad],['Район',h.ds],[h.dn?'Статус':'Срок сдачи',h.dn?'Сдан':h.st.replace('Сдача во ','')],['Класс',h.kl],...(h.L[0]?[['Этажность',h.L[0].fl]]:[])].map(([a,b])=>`<span>${a}</span><b style="font-weight:500">${b}</b>`).join('')}</div></div>
 <div class="bx"><h2>${q.length?ads(q.length)+' в'+NB+'этом ЖК':'Сейчас нет объявлений'}</h2>${q.length?`<div class="lg">${q.slice(0,shown).map(wc).join('')}</div>${q.length>shown?`<button class="btn s more" data-a="more">Показать ещё</button>`:''}`:`<p>${glue('Когда в этом ЖК появятся квартиры на продажу, они будут здесь')}</p>`}</div></div>
-<div class="bx sd"><div class="who">${h.br?`<img src="${IMG['logo'+h.br[1]]}" alt=""><span>${h.br[0]}<small>Застройщик</small></span>`:`<span>Отдел продаж<small>${h.nm}</small></span>`}</div>${allNp(q)?askBtn(h.id)+`<button class="btn gs" data-a="call">${I.call}Позвонить</button>`:`<button class="btn g" data-a="call">${I.call}Позвонить</button>`}<button class="btn gs" data-a="wa">${I.wa}Написать в${NB}WhatsApp</button></div></div><div class="pgb"></div>`}
+<div class="bx sd"><div class="who">${h.br?`<img src="${IMG['logo'+h.br[1]]}" alt=""><span>${h.br[0]}<small>Застройщик</small></span>`:`<span>Отдел продаж<small>${h.nm}</small></span>`}</div>${none(h)?askBtn(h.id)+`<button class="btn gs" data-a="call">${I.call}Позвонить</button>`:`<button class="btn g" data-a="call">${I.call}Позвонить</button>`}<button class="btn gs" data-a="wa">${I.wa}Написать в${NB}WhatsApp</button></div></div><div class="pgb"></div>`}
 /* окно запроса цены */
 function modal(id){askId=id;const m=$('.md');m.hidden=!id;if(!id)return m.innerHTML='';m.innerHTML=`<div class="mdc" role="dialog" aria-modal="true" aria-label="Запросить цену"><button class="cl" data-a="mclose" aria-label="Закрыть">${I.x}</button><h2>Запросить цену</h2><p class="sb">${askSub(id)}</p>${askBody(id)}</div>`;$('#askt').focus()}
 /* навигация: «Назад» браузера работает */
@@ -1855,7 +1851,7 @@ addEventListener('popstate',e=>apply(e.state||{}));
 const toMap=()=>{if(page||near)open({})};
 const A={back:()=>history.back(),zhk:v=>open({page:v,near}),more:()=>{shown+=9;drawPage()},
  call:()=>say('Звонок в'+NB+'прототипе не'+NB+'начинается'),wa:()=>no('WhatsApp'),chat:()=>no('Чат'),
- ask:v=>modal(v),mclose:()=>modal(null),askr:(v,b)=>askRoom(b,askId),
+ ask:v=>modal(v),mclose:()=>modal(null),
  asksend:v=>{if(!$('#askt').value.trim())return say('Напишите сообщение');askDone(v);modal(null);say('Сообщение отправлено. Ответ придёт в'+NB+'чат')},
  pop:v=>{pop=pop===v?'':v;bar();const i=$('.pp input');i&&i.focus()},set:(v,b)=>{F[b.dataset.g]=v;pop='';bar();toMap();refresh()},
  room:v=>{const n=+v;F.rooms=F.rooms.includes(n)?F.rooms.filter(x=>x!==n):[...F.rooms,n];bar();toMap();refresh()},
